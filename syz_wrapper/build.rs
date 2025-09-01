@@ -224,6 +224,8 @@ fn build_syz(syz_dir: PathBuf) -> Option<PathBuf> {
         for target in targets {
             let make = Command::new("make")
                 .current_dir(syz_dir.to_str().unwrap())
+                .env("TARGETOS", "linux")      
+                .env("TARGETARCH", "riscv64") 
                 .arg(target)
                 .output()
                 .unwrap_or_else(|e| {

@@ -10,7 +10,7 @@ use syz_wrapper::sys::load_target;
 #[derive(Debug, StructOpt)]
 struct Settings {
     /// Target to inspect.
-    #[structopt(long, default_value = "linux/amd64")]
+    #[structopt(long, default_value = "linux/riscv64")]
     target: String,
     /// Number of progs to generate.
     #[structopt(long, short, default_value = "1")]
@@ -28,7 +28,7 @@ fn main() {
         eprintln!("failed to load target: {}", e);
         exit(1)
     });
-    let relation = Relation::new(&target);
+    let relation = Relation::new(&target, Some("syscallPair.json"));
     let rw = RelationWrapper::new(relation);
     let mut rng = SmallRng::from_entropy();
     for _ in 0..settings.n {

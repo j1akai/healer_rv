@@ -400,7 +400,7 @@ impl ExecutorHandle {
 
         let mut child = exec_cmd.spawn()?;
         self.exec_stdin = Some(Box::new(child.stdin.take().unwrap()));
-        let stdout = TimeoutReader::new(child.stdout.take().unwrap(), Duration::from_secs(30));
+        let stdout = TimeoutReader::new(child.stdout.take().unwrap(), Duration::from_secs(3000));
         self.exec_stdout = Some(Box::new(stdout));
         if let Some(stderr) = child.stderr.take() {
             self.exec_stderr = Some(read_background(stderr, self.debug));

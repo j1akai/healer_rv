@@ -1,5 +1,5 @@
 // Allocators
-#[cfg(all(unix, target_arch = "x86_64", feature = "jemalloc"))]
+#[cfg(all(unix, target_arch = "riscv64", feature = "jemalloc"))]
 mod alloc {
     pub type Allocator = tikv_jemallocator::Jemalloc;
 
@@ -34,7 +34,7 @@ mod alloc {
 #[cfg(not(all(
     unix,
     any(
-        all(feature = "jemalloc", target_arch = "x86_64"),
+        all(feature = "jemalloc", target_arch = "riscv64"),
         feature = "tcmalloc",
         feature = "mimalloc",
         feature = "snmalloc"

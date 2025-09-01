@@ -41,11 +41,11 @@ impl Default for ReproConfig {
     fn default() -> Self {
         Self {
             id: 0,
-            target: "linux/amd64".to_string(),
+            target: "linux/riscv64".to_string(),
             syz_dir: "./".to_string(),
             work_dir: "./".to_string(),
-            kernel_img: "./bzImage".to_string(),
-            disk_img: "./stretch.img".to_string(),
+            kernel_img: "./Image".to_string(),
+            disk_img: "./rootfs.ext2".to_string(),
             ssh_key: "./stretch.id_rsa".to_string(),
             qemu_count: 1,
             qemu_smp: 2,

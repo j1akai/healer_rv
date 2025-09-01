@@ -5,6 +5,7 @@ use crate::{
     value::{ResValue, ResValueId, Value, ValueKind},
     verbose::verbose_mode,
     HashMap, HashSet,
+    relation::RelationWrapper,
 };
 
 // #[derive(Debug, Clone)]
@@ -146,12 +147,14 @@ impl CallBuilder {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prog {
     pub(crate) calls: Vec<Call>,
+    pub syscallPairs: Vec<(SyscallId, SyscallId)>
 }
 
 impl Prog {
     #[inline(always)]
     pub fn new(calls: Vec<Call>) -> Self {
-        Self { calls }
+        let syscallPairs = Vec::new();
+        Self { calls, syscallPairs }
     }
 
     #[inline(always)]
@@ -231,6 +234,23 @@ impl Prog {
                 Self::set_res_val_to_null(&mut val.option, ids);
             }
             _ => (),
+        }
+    }
+
+    // 寻找这个prog里包含哪些relations里有的syscallPair,记录到prog.syscallPair里
+    // 鉴于一个种子的长度不会太长（20个系统调用以内？），这个双重循环不会那么费时间？
+    pub fn foundSyscallPairInProg(&mut self, relation: &RelationWrapper) {
+        for i in 0..self.calls.len() {
+            let call_i = self.calls[i].sid();
+            for j in (i + 1)..self.calls.len() {
+                let call_j = self.calls[j].sid();
+                // 这里只考虑前面的系统调用是否会影响后面的系统调用
+                if relation.influence(call_i, call_j) {
+                    if !self.syscallPairs.contains(&(call_i, call_j)) {
+                        self.syscallPairs.push((call_i, call_j));
+                    }
+                }
+            }
         }
     }
 }

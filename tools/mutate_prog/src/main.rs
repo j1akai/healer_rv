@@ -16,7 +16,7 @@ use syz_wrapper::sys::load_target;
 #[derive(Debug, StructOpt)]
 struct Settings {
     /// Target to inspect.
-    #[structopt(long, default_value = "linux/amd64")]
+    #[structopt(long, default_value = "linux/riscv64")]
     target: String,
     /// Verbose.
     #[structopt(long)]

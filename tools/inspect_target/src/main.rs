@@ -12,7 +12,7 @@ use syz_wrapper::sys;
 #[derive(Debug, StructOpt)]
 struct Settings {
     /// Target to inspect.
-    #[structopt(long, default_value = "linux/amd64")]
+    #[structopt(long, default_value = "linux/riscv64")]
     target: String,
     /// Show resource types.
     #[structopt(long, short)]
@@ -65,7 +65,7 @@ fn main() {
     let settings = Settings::from_args();
 
     let target_name = &settings.target;
-    let target = match sys::load_target("linux/amd64") {
+    let target = match sys::load_target("linux/riscv64") {
         Ok(t) => t,
         Err(e) => {
             eprintln!("failed to load target '{}': {}", target_name, e);

@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn sys_prog_gen() {
         let mut rng = SmallRng::from_entropy();
-        let target = load_target("linux/amd64").unwrap();
+        let target = load_target("linux/riscv64").unwrap();
         let relation = Relation::new(&target);
         let rw = RelationWrapper::new(relation);
         for _ in 0..4096 {
@@ -303,7 +303,7 @@ mod tests {
     fn sys_prog_serialization() {
         let mut buf = vec![0; IN_SHM_SZ];
         let mut rng = SmallRng::from_entropy();
-        let target = load_target("linux/amd64").unwrap();
+        let target = load_target("linux/riscv64").unwrap();
         let relation = Relation::new(&target);
         let rw = RelationWrapper::new(relation);
         for _ in 0..4096 {
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn sys_prog_mutate() {
         let mut rng = SmallRng::from_entropy();
-        let target = load_target("linux/amd64").unwrap();
+        let target = load_target("linux/riscv64").unwrap();
         let relation = Relation::new(&target);
         let rw = RelationWrapper::new(relation);
 
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn sys_prog_parse() {
         let mut rng = SmallRng::from_entropy();
-        let target = load_target("linux/amd64").unwrap();
+        let target = load_target("linux/riscv64").unwrap();
         let relation = Relation::new(&target);
         let rw = RelationWrapper::new(relation);
 
@@ -365,7 +365,7 @@ mod tests {
 
     #[test]
     fn static_relation_basic_attr() {
-        let target = load_sys_target(SysTarget::LinuxAmd64).unwrap();
+        let target = load_sys_target(SysTarget::LinuxRiscv64).unwrap();
         let relation = Relation::new(&target);
         for (&sa, sx) in relation.influences() {
             assert!(sx.is_empty() || !target.syscall_output_res(sa).is_empty());
@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn syscall_input_output_res() {
-        let target = load_sys_target(SysTarget::LinuxAmd64).unwrap();
+        let target = load_sys_target(SysTarget::LinuxRiscv64).unwrap();
         let syscall_input_output_res = vec![
             ("open", vec![], vec!["fd"]),    // direct output
             ("read", vec!["fd"], vec![""]),  // direct input

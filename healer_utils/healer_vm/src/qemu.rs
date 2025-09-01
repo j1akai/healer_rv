@@ -48,9 +48,9 @@ pub struct QemuConfig {
 impl Default for QemuConfig {
     fn default() -> Self {
         Self {
-            target: "linux/amd64".to_string(),
-            kernel_img: Some("./bzImage".to_string()),
-            disk_img: "./stretch.img".to_string(),
+            target: "linux/riscv64".to_string(),
+            kernel_img: Some("./Image".to_string()),
+            disk_img: "./rootfs.ext2".to_string(),
             ssh_key: "./stretch.id_rsa".to_string(),
             ssh_user: "root".to_string(),
             qemu_smp: 2,
@@ -434,18 +434,25 @@ fn build_qemu_command(conf: &QemuConfig) -> (Command, PortGuard) {
 
     let arch = conf.target.split('/').nth(1).unwrap();
     let mut common = vec![
-        "-display",
-        "none",
-        "-serial",
-        "stdio",
-        "-no-reboot",
-        "-snapshot",
+        "-nographic",
+        "-object",
+        "rng-random,filename=/dev/urandom,id=rng0",
+        "-device",
+        "virtio-blk-device,drive=hd0",
+        // "-device",
+        // "virtio-net-device,netdev=net0"
+        // "-display",
+        // "none",
+        // "-serial",
+        // "stdio",
+        // "-no-reboot",
+        // "-snapshot",
     ];
     common.push("-device");
     if arch == "s390x" {
         common.push("virtio-rng-ccw");
     } else {
-        common.push("virtio-rng-pci");
+        common.push("virtio-rng-device,rng=rng0");
     }
 
     let arch_args = static_conf.args.split(' ').collect::<Vec<_>>();
@@ -466,7 +473,8 @@ fn build_qemu_command(conf: &QemuConfig) -> (Command, PortGuard) {
     ];
     let image = vec![
         "-drive".to_string(),
-        format!("file={},index=0,media=disk", conf.disk_img),
+        // format!("file={},index=0,media=disk", conf.disk_img),
+        format!("file={},if=none,format=raw,id=hd0", conf.disk_img),
     ];
 
     let mut append = static_conf.append.clone();
@@ -636,7 +644,7 @@ fn static_conf<T: AsRef<str>>(os_arch: T) -> Option<&'static QemuStaticConf> {
             "linux/riscv64"=> QemuStaticConf{
                 qemu:                   "qemu-system-riscv64",
                 args:               "-machine virt",
-                net_dev:                 "virtio-net-pci",
+                net_dev:                 "virtio-net-device",
                 append: vec![
                     "root=/dev/vda",
                     "console=ttyS0",

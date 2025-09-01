@@ -18,6 +18,7 @@ use crate::{
     stats::Stats,
     util::{stop_req, stop_soon},
 };
+
 use anyhow::Context;
 use healer_core::{
     corpus::CorpusWrapper,
@@ -26,6 +27,7 @@ use healer_core::{
     relation::{Relation, RelationWrapper},
     target::Target,
     HashSet,
+    config2code::Config2Code,
 };
 use healer_vm::{qemu::QemuHandle, ssh::ssh_basic_cmd};
 use rand::{
@@ -41,7 +43,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     str::FromStr,
-    sync::Arc,
+    sync:: {Arc, Mutex},
     thread::{self, sleep},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -73,7 +75,8 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
     });
     let stats = Arc::new(Stats::new());
 
-    let mut relation = Relation::new(&target);
+    // 由于加入了基于内核配置项的分析结果，因此这里需要加一个新的参数（详见healer_core/src/relation.rs），其默认名为syscallPair.json
+    let mut relation = Relation::new(&target, config.syscallPair_path.as_deref(), config.open_explicit, config.explicit_ratio, config.implicit_ratio);
     if let Some(r) = config.relations.as_ref() {
         log::info!("loading extra relations...");
         load_extra_relations(r, &mut relation, &target)
@@ -84,8 +87,10 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
     if !config.output.exists() {
         create_dir_all(&config.output).context("failed to create output directory")?;
     }
-
+    // 所有用于测试的种子列表，这个列表里的种子会被打散成多份，
+    // 分给多个线程的测试器中。
     let mut all_progs = Vec::new();
+    // 有预始种子就加载
     if let Some(p) = config.input.as_ref() {
         log::info!("loading input progs...");
         all_progs = load_progs(p, &target).context("failed to load input progs")?;
@@ -144,6 +149,10 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
     }
     let crash = CrashManager::with_whitelist(known_crashes, config.output.clone());
 
+    // 由于加入了基于内核配置项的分析结果，因此这里需要加两个新的参数（详见healer_core/src/config2code.rs），其默认名为codeblock2config.json和config_tree.json
+    let config2code = Config2Code::new(config.codeblock2config_path.as_deref(), config.config_tree_path.as_deref());
+    log::info!("Codeblock2config and config_tree loaded.");
+
     let shared_state = SharedState {
         target: Arc::new(target),
         relation: Arc::new(RelationWrapper::new(relation)),
@@ -151,8 +160,13 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
         stats: Arc::clone(&stats),
         feedback: Arc::new(Feedback::new()),
         crash: Arc::new(crash),
+        config2code: Arc::new(config2code),
+        // 初始化产生新覆盖的种子数量为0
+        newCoverageSeedNum: Arc::new(Mutex::new(0u64)),
     };
+    log::info!("Config2code is loaded.");
 
+    /// 启动虚拟机
     log::info!("pre-booting one vm...");
     let use_shm = target_exec_use_shm(sys_target);
     if use_shm {
@@ -170,6 +184,8 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
     config.remote_exec = Some(remote_exec_path.clone());
     let ssh_syz = ssh_syz_cmd(&remote_exec_path, &qemu);
     log::info!("detecting features...");
+    let (vm_ip, vm_port) = qemu.addr().unwrap();
+    log::info!("VM address: {}:{}", vm_ip, vm_port);
     let features = detect_features(ssh_syz).context("failed to detect features")?;
     config.exec_config.as_mut().unwrap().features = features;
     config.features = Some(features);
@@ -181,11 +197,17 @@ pub fn boot(mut config: Config) -> anyhow::Result<()> {
 
     log::info!("pre-setup one executor...");
     let ssh_syz = ssh_syz_cmd(&remote_exec_path, &qemu);
+    log::info!("123");
     setup_features(ssh_syz, features).context("failed to setup features")?;
+    log::info!("456");
     features_to_env_flags(features, &mut config.exec_config.as_mut().unwrap().env);
+    log::info!("789");
     let exec_config = config.exec_config.take().unwrap();
+    log::info!("10");
     config.exec_config = Some(exec_config.clone()); // clear the shm
+    log::info!("11");
     let mut executor = ExecutorHandle::with_config(exec_config);
+    log::info!("12");
     spawn_syz(&remote_exec_path, &mut qemu, &mut executor, &config)
         .context("failed to spawn executor for fuzzer-0")?;
     log::info!("ok, fuzzer-0 should be ready");
@@ -494,20 +516,33 @@ fn spawn_syz(
     exec: &mut ExecutorHandle,
     config: &Config,
 ) -> anyhow::Result<()> {
+    log::info!("a");
     kill_syz(qemu);
+    log::info!("b");
     if config.use_unix_sock {
+        log::info!("c");
         let cmd = ssh_bg_syz_cmd(remote_syz_exec, qemu);
+        log::info!("SSH command: {:?}", cmd);
+        log::info!("d");
         let exec_config = config.exec_config.as_ref().unwrap();
+        log::info!("e");
         // TODO fix this
         let (stdin, stdout, stderr) = exec_config.unix_socks.as_ref().unwrap();
+        log::info!("f");
         let stdin = qemu.char_dev_sock(stdin).unwrap();
+        log::info!("g");
         let stdout = qemu.char_dev_sock(stdout).unwrap();
+        log::info!("h");
         let stderr = qemu.char_dev_sock(stderr);
+        log::info!("i");
         exec.spawn_with_channel(cmd, (stdin, stdout, stderr))
             .map_err(|e| e.into())
     } else {
+        log::info!("m");
         let mut ssh = ssh_syz_cmd(remote_syz_exec, qemu);
+        log::info!("x");
         ssh.arg("use-ivshm"); // use ivshm mode.
+        log::info!("SSH command: {:?}", ssh);
         exec.spawn(ssh).map_err(|e| e.into())
     }
 }

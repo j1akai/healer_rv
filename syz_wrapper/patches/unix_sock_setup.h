@@ -34,7 +34,7 @@ void setup_unix_sock()
 	int fd;
 
 	for (; i != 3; i++) {
-		fd = open_vport_dev(i + 1, mappings[i][0]);
+		fd = open_vport_dev(i + 3, mappings[i][0]);
 		if (dup2(fd, mappings[i][1]) < 0) {
 			failmsg("failed to dup:", "%d -> %d", fd, mappings[i][1]);
 		}

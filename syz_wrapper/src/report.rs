@@ -27,7 +27,7 @@ impl Default for ReportConfig {
     fn default() -> Self {
         Self {
             os: "linux".to_string(),
-            arch: "amd64".to_string(),
+            arch: "riscv64".to_string(),
             id: 0,
             syz_dir: "./".to_string(),
             kernel_obj_dir: None,
